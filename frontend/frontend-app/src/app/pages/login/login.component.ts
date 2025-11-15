@@ -42,11 +42,30 @@ export class LoginComponent{
     }
   }
 
-  doLogin(){
-    this.error = '';
-    this.auth.login(this.email, this.password).subscribe({
-      next: res => { this.auth.saveSession(res); this.router.navigateByUrl('/dashboard'); },
-      error: err => this.error = 'Usuario o contrasena incorrectos. Intenta de nuevo.'
-    });
-  }
+  doLogin() {
+  this.error = '';
+
+  this.auth.login(this.email, this.password).subscribe({
+    next: res => {
+      this.auth.saveSession(res);
+      this.router.navigateByUrl('/dashboard');
+    },
+    error: err => {
+      // ⚙️ Detección de códigos del backend
+      if (err.status === 403 && err.error?.error) {
+        // Usuario inhabilitado
+        this.error = err.error.error; // → "La cuenta está inhabilitada. Contacte al administrador."
+      } else if (err.status === 401) {
+        // Credenciales incorrectas
+        this.error = 'Usuario o contraseña incorrectos. Intenta de nuevo.';
+      } else if (err.error?.error) {
+        // Otro error manejado por backend
+        this.error = err.error.error;
+      } else {
+        // Error inesperado
+        this.error = 'Error al iniciar sesión. Intenta nuevamente.';
+      }
+    }
+  });
+}
 }

@@ -22,7 +22,7 @@ public class AdminUserService {
     public List<UserListItem> list() {
         return repo.findAll()
                 .stream()
-                .map(u -> new UserListItem(u.getId(), u.getName(), u.getEmail(), u.getRole()))
+                .map(UserListItem::from)                     // <-- usa el from(u)
                 .toList();
     }
 
@@ -35,28 +35,35 @@ public class AdminUserService {
         u.setEmail(req.getEmail());
         u.setPassword(encoder.encode(req.getPassword()));
         u.setRole(req.getRole() != null ? req.getRole() : Role.OPERADOR);
+        if (req.getEstadoUsuario() != null) u.setEstadoUsuario(req.getEstadoUsuario());
 
         u = repo.save(u);
-        return new UserListItem(u.getId(), u.getName(), u.getEmail(), u.getRole());
+        return UserListItem.from(u);                          // <-- incluye estadoUsuario
+    }
+
+    public void resetPassword(Long id, String password) {
+        User user = repo.findById(id).orElseThrow();
+        user.setPassword(encoder.encode(password));
+        repo.save(user);
     }
 
     public UserListItem update(Long id, UserUpsertRequest req) {
-        User u = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Usuario no existe"));
+        User u = repo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no existe"));
 
         if (repo.existsByEmailAndIdNot(req.getEmail(), id))
             throw new IllegalArgumentException("El correo ya está registrado");
 
-        u.setName(req.getName());
-        u.setEmail(req.getEmail());
+        if (req.getName() != null) u.setName(req.getName());
+        if (req.getEmail() != null) u.setEmail(req.getEmail());
         if (req.getPassword() != null && !req.getPassword().isBlank()) {
             u.setPassword(encoder.encode(req.getPassword()));
         }
-        if (req.getRole() != null) {
-            u.setRole(req.getRole());
-        }
+        if (req.getRole() != null) u.setRole(req.getRole());
+        if (req.getEstadoUsuario() != null) u.setEstadoUsuario(req.getEstadoUsuario());
 
         u = repo.save(u);
-        return new UserListItem(u.getId(), u.getName(), u.getEmail(), u.getRole());
+        return UserListItem.from(u);                          // <-- incluye estadoUsuario
     }
 
     public void delete(Long id) {
@@ -64,3 +71,4 @@ public class AdminUserService {
         repo.deleteById(id);
     }
 }
+

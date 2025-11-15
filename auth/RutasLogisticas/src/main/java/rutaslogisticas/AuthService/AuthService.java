@@ -1,11 +1,6 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package rutaslogisticas.AuthService;
 
-
-
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import rutaslogisticas.JwtUtil.JwtUtil;
@@ -21,29 +16,49 @@ public class AuthService {
   private final JwtUtil jwt;
 
   public AuthService(UserRepository repo, PasswordEncoder encoder, JwtUtil jwt) {
-    this.repo = repo; this.encoder = encoder; this.jwt = jwt;
+    this.repo = repo;
+    this.encoder = encoder;
+    this.jwt = jwt;
   }
 
+  /** Registro normal (solo ADMIN puede crear usuarios nuevos desde frontend) */
   public User register(RegisterRequest req) {
-        if (repo.existsByEmail(req.getEmail())) {
-            throw new IllegalArgumentException("Email ya registrado");
-        }
+    if (repo.existsByEmail(req.getEmail())) {
+      throw new IllegalArgumentException("Email ya registrado");
+    }
 
-        User u = new User();
-        u.setName(req.getName());
-        u.setEmail(req.getEmail());
-        u.setPassword(encoder.encode(req.getPassword()));
-        u.setRole(req.getRole() != null ? req.getRole() : Role.OPERADOR);
+    User u = new User();
+    u.setName(req.getName());
+    u.setEmail(req.getEmail());
+    u.setPassword(encoder.encode(req.getPassword()));
+    u.setRole(req.getRole() != null ? req.getRole() : Role.OPERADOR);
+    u.setEstadoUsuario(true); // ✅ por defecto habilitado al registrar
     return repo.save(u);
   }
 
+  /** Genera token JWT solo si el usuario está habilitado */
   public String createToken(User u) {
+    // 🔒 Bloquear login si el usuario está inhabilitado
+    if (!u.isEstadoUsuario()) {
+      throw new DisabledException("La cuenta está inhabilitada. Contacte al administrador.");
+    }
+
     return jwt.generateToken(u.getEmail(), u.getRole().name());
   }
 
+  /** Devuelve el usuario por email, lanza error si no existe */
   public User getByEmail(String email) {
-    return repo.findByEmail(email).orElseThrow();
+    User user = repo.findByEmail(email)
+        .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+    // 🔒 Bloquear obtención si el usuario está inhabilitado
+    if (!user.isEstadoUsuario()) {
+      throw new DisabledException("La cuenta está inhabilitada.");
+    }
+
+    return user;
   }
 }
+
 
 

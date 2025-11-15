@@ -12,7 +12,11 @@ public class UserUpsertRequest {
     @Email @NotBlank
     private String email;
 
-    // En crear es obligatorio, en editar puede ir vacío para no cambiarla
+    private Boolean estadoUsuario;
+    public Boolean getEstadoUsuario() { return estadoUsuario; }
+    public void setEstadoUsuario(Boolean estadoUsuario) { this.estadoUsuario = estadoUsuario; }
+    
+    
     private String password;
 
     // ADMIN | OPERADOR | CONDUCTOR (puede venir null y definimos un default)

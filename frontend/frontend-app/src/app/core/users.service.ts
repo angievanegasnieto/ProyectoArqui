@@ -9,6 +9,7 @@ export interface UserPayload {
   email: string;
   role: Role;
   password?: string;
+  estadoUsuario: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -30,5 +31,9 @@ export class UsersService {
 
   remove(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  resetPassword(id: number, password: string): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/password`, { password });
   }
 }

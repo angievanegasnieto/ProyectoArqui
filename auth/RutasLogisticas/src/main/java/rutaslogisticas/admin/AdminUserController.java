@@ -32,6 +32,13 @@ public class AdminUserController {
     public UserListItem update(@PathVariable Long id, @Valid @RequestBody UserUpsertRequest req) {
         return service.update(id, req);
     }
+    
+    // RESTABLECER CONTRASEÑA
+    @PutMapping("/{id}/password")
+    public ResponseEntity<Void> resetPassword(@PathVariable Long id, @RequestBody ResetPasswordRequest req) {
+        service.resetPassword(id, req.getPassword());
+        return ResponseEntity.noContent().build();
+    }
 
     // ELIMINAR
     @DeleteMapping("/{id}")

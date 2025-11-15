@@ -6,6 +6,7 @@ export interface UserView {
   name: string;
   email: string;
   role: Role;
+  estadoUsuario: boolean;
 }
 export interface AuthResponse {
   user: UserView;

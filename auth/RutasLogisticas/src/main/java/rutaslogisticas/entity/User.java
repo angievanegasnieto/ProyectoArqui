@@ -24,6 +24,12 @@ public class User {
 
     @Column(nullable=false)
     private Instant createdAt = Instant.now();
+    
+    @Column(name = "estado_usuario", nullable = false)
+    private boolean estadoUsuario = true;
+
+    public boolean isEstadoUsuario() { return estadoUsuario; }
+    public void setEstadoUsuario(boolean estadoUsuario) { this.estadoUsuario = estadoUsuario; }
 
     // getters/setters
     public Long getId() { return id; }

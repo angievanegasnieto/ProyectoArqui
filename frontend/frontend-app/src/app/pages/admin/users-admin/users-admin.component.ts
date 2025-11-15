@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { UsersService, UserPayload } from '../../../core/users.service';
 import { AuthService } from '../../../core/auth.service';
 import { Role, UserView } from '../../../core/models';
@@ -8,7 +8,7 @@ import { Role, UserView } from '../../../core/models';
 @Component({
   standalone: true,
   selector: 'app-users-admin',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule],
   styles: [`
     .header {
       display: flex;
@@ -108,6 +108,18 @@ import { Role, UserView } from '../../../core/models';
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
+    .label-title {
+      color: #111827;
+      font-weight: 600;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    .label-text {
+      color: #111827;
+      font-weight: 500;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
     @media (max-width: 640px) {
       .actions { width: 100%; }
       .btn { flex: 1 1 auto; text-align: center; }
@@ -164,26 +176,33 @@ import { Role, UserView } from '../../../core/models';
 
     <div class="overlay" *ngIf="showModal()">
       <div class="modal">
-        <h3>{{ editing() ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
+        <h3 class="label-title">{{ editing() ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
         <form [formGroup]="form" (ngSubmit)="submit()">
           <div class="row">
             <label>
-              <div style="margin-bottom:6px;">Nombre</div>
+              <div class="label-text">Nombre</div>
               <input class="input" formControlName="name" placeholder="Nombre completo">
             </label>
             <label>
-              <div style="margin-bottom:6px;">Email</div>
+              <div class="label-text">Email</div>
               <input class="input" formControlName="email" placeholder="correo@dominio.com">
             </label>
             <label>
-              <div style="margin-bottom:6px;">Rol</div>
+              <div class="label-text">Rol</div>
               <select formControlName="role">
                 <option *ngFor="let role of roles" [value]="role">{{ role }}</option>
               </select>
             </label>
             <label *ngIf="!editing()">
-              <div style="margin-bottom:6px;">Contrasena</div>
+              <div class="label-text">Contrasena</div>
               <input class="input" type="password" formControlName="password" placeholder="Minimo 6 caracteres">
+            </label>
+            <label *ngIf="editing()">
+              <div class="label-text">Estado usuario</div>
+              <select class="input" formControlName="estadoUsuario">
+                <option [value]="true">Habilitado</option>
+                <option [value]="false">Inhabilitado</option>
+              </select>
             </label>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:16px;">
@@ -191,11 +210,34 @@ import { Role, UserView } from '../../../core/models';
             <button type="submit" class="btn" [disabled]="form.invalid || saving()">
               {{ saving() ? 'Guardando...' : 'Guardar' }}
             </button>
+            <button *ngIf="editing()" type="button" class="btn danger" (click)="showPasswordModal = true" [disabled]="saving()">
+              Restablecer contraseña
+            </button>
           </div>
         </form>
         <p *ngIf="formInvalid()" style="color:#dc2626;margin-top:12px;">
           Completa todos los campos obligatorios. La contrasena debe tener al menos 6 caracteres.
         </p>
+      </div>
+    </div>
+
+    <!-- Modal para restablecer contraseña -->
+    <div class="overlay" *ngIf="showPasswordModal">
+      <div class="modal">
+        <h3 class="label-title">Restablecer contraseña</h3>
+        <form (ngSubmit)="resetPassword()">
+          <label>
+            <div class="label-text">Nueva contraseña (mínimo 6 caracteres)</div>
+            <input class="input" type="password" [(ngModel)]="newPassword" name="newPassword" required minlength="6">
+          </label>
+          <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:16px;">
+            <button type="button" class="btn secondary" (click)="showPasswordModal = false">Cancelar</button>
+            <button type="submit" class="btn danger" [disabled]="!newPassword || newPassword.length < 6 || saving()">
+              Restablecer
+            </button>
+          </div>
+        </form>
+        <p *ngIf="passwordError" style="color:#dc2626;margin-top:12px;">{{ passwordError }}</p>
       </div>
     </div>
   `
@@ -228,8 +270,13 @@ export class UsersAdminComponent implements OnInit {
     name: ['', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.required, Validators.email]],
     role: ['OPERADOR' as Role, Validators.required],
-    password: ['']
+    password: [''],
+    estadoUsuario: [true] // true = habilitado, false = inhabilitado
   });
+
+  showPasswordModal = false;
+  newPassword = '';
+  passwordError = '';
 
   ngOnInit(): void {
     this.load();
@@ -259,7 +306,13 @@ export class UsersAdminComponent implements OnInit {
 
   openEdit(user: UserView) {
     this._editing.set(user);
-    this.form.reset({ name: user.name, email: user.email, role: user.role, password: '' });
+    this.form.reset({
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      password: '',
+      estadoUsuario: user.estadoUsuario !== undefined ? !!user.estadoUsuario : true
+    });
     this._formInvalid.set(false);
     this._showModal.set(true);
   }
@@ -288,7 +341,8 @@ export class UsersAdminComponent implements OnInit {
     const payload: UserPayload = {
       name: value.name.trim(),
       email: value.email.trim(),
-      role: value.role
+      role: value.role,
+      estadoUsuario: !!value.estadoUsuario
     };
 
     if (!payload.name || !payload.email) {
@@ -360,5 +414,29 @@ export class UsersAdminComponent implements OnInit {
   isCurrent(user: UserView): boolean {
     const current = this.auth.user();
     return !!current && current.id === user.id;
+  }
+
+  resetPassword() {
+    const editing = this._editing();
+    if (!editing) return;
+    if (!this.newPassword || this.newPassword.length < 6) {
+      this.passwordError = 'La contraseña debe tener al menos 6 caracteres.';
+      return;
+    }
+    this._saving.set(true);
+    this.api.resetPassword(editing.id, this.newPassword).subscribe({
+      next: () => {
+        this._saving.set(false);
+        this._notice.set('Contraseña restablecida correctamente.');
+        this.showPasswordModal = false;
+        this._showModal.set(false);
+        this.newPassword = '';
+        this.passwordError = '';
+      },
+      error: () => {
+        this._saving.set(false);
+        this.passwordError = 'No fue posible restablecer la contraseña.';
+      }
+    });
   }
 }
